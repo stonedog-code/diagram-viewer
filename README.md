@@ -11,6 +11,8 @@ diagrams/architecture-flowchart.mer   ->   /diagram/architecture-flowchart
 
 ---
 
+Repository: <https://github.com/stonedog-code/diagram-viewer> (public).
+
 ## Setup
 
 The only prerequisite is **[uv](https://docs.astral.sh/uv/)**, which manages the
@@ -27,7 +29,8 @@ curl -LsSf https://astral.sh/uv/install.sh | sh     # installs to ~/.local/bin
 export PATH="$HOME/.local/bin:$PATH"                # add to ~/.bashrc
 
 # 2. the app
-git clone git@github.com:nehsa-net/diagram-viewer.git
+git clone https://github.com/stonedog-code/diagram-viewer.git   # public, no login needed
+# or, with an SSH key on GitHub: git clone git@github.com:stonedog-code/diagram-viewer.git
 cd diagram-viewer
 bash run.sh
 ```
@@ -41,7 +44,8 @@ brew install uv                                     # or the curl line above
 export PATH="$HOME/.local/bin:$PATH"                # add to ~/.zshrc
 
 # 2. the app
-git clone git@github.com:nehsa-net/diagram-viewer.git
+git clone https://github.com/stonedog-code/diagram-viewer.git   # public, no login needed
+# or, with an SSH key on GitHub: git clone git@github.com:stonedog-code/diagram-viewer.git
 cd diagram-viewer
 bash run.sh
 ```
