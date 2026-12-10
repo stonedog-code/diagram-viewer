@@ -403,7 +403,7 @@ loudly rather than proving nothing.
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-Copyright 2026 nehsa.net.
+Copyright 2026 stonedog-code.
 
 Mermaid itself is not vendored here: the browser loads it from a CDN at runtime,
 under its own MIT license.
