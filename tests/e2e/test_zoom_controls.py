@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import Page
 
-from support import render
+from support import SMALL_FLOW_SLUG, WIDE_FLOW_SLUG, render
 
 # A window narrow enough that the interesting diagrams genuinely overflow it,
 # which is the state Fit exists for. Each test asserts that precondition rather
@@ -23,10 +23,18 @@ from support import render
 NARROW = {"width": 700, "height": 800}
 WIDE = {"width": 1400, "height": 900}
 
-# The widest diagram in the set at the time of writing; the precondition check
-# below is what keeps that from being a silent assumption.
-WIDE_DIAGRAM = "test-traditional-rest"
-SMALL_DIAGRAM = "spa-vs-htmx"
+# Generated diagrams (see support.py), served by `generated_server`: the
+# gallery's own diagrams are git-ignored, so their shapes can't be relied on.
+# The precondition check below still guards the "wide" assumption.
+WIDE_DIAGRAM = WIDE_FLOW_SLUG
+SMALL_DIAGRAM = SMALL_FLOW_SLUG
+BASE = ""
+
+
+@pytest.fixture(autouse=True)
+def _use_generated_server(generated_server: str) -> None:
+    global BASE
+    BASE = generated_server
 
 _GEOMETRY_JS = """() => {
   const vp = document.getElementById('zoom-viewport');
@@ -48,7 +56,7 @@ def geometry(page: Page) -> dict:
 def open_wide_diagram(page: Page, viewport: dict = NARROW) -> dict:
     """Load the overflowing diagram and confirm it really does overflow."""
     page.set_viewport_size(viewport)
-    render(page, WIDE_DIAGRAM)
+    render(page, WIDE_DIAGRAM, BASE)
     page.keyboard.press("0")  # 100%, so the measurement is of the diagram
     geo = geometry(page)
     assert geo["sizerWidth"] > geo["viewportWidth"], (
@@ -63,7 +71,7 @@ def open_wide_diagram(page: Page, viewport: dict = NARROW) -> dict:
 def test_a_page_opens_fitted_to_width_rather_than_at_100_percent(page: Page) -> None:
     # ARRANGE — a diagram wider than the window (700x800).
     page.set_viewport_size(NARROW)
-    render(page, WIDE_DIAGRAM)
+    render(page, WIDE_DIAGRAM, BASE)
 
     # ACT — nothing. This is the state the reader is handed.
     opened = geometry(page)
@@ -83,7 +91,7 @@ def test_a_page_opens_fitted_to_width_rather_than_at_100_percent(page: Page) -> 
 def test_fit_never_enlarges_a_diagram_smaller_than_the_window(page: Page) -> None:
     # ARRANGE — a small diagram in a wide window (1400x900).
     page.set_viewport_size(WIDE)
-    render(page, SMALL_DIAGRAM)
+    render(page, SMALL_DIAGRAM, BASE)
 
     # ACT
     page.click("#zoom-fit")
