@@ -69,6 +69,19 @@ def diagram_params() -> list:
     return list(slugs)
 
 
+# A long left-to-right flow: seven columns of stacked steps, the shape Present
+# exists for. Generated rather than committed because `diagrams/*.mer` is
+# git-ignored — the gallery's real diagrams are local, so a test that needs a
+# particular shape has to bring its own.
+WIDE_FLOW_SLUG = "wide-flow"
+WIDE_FLOW = "%% title: Wide flow\nflowchart LR\n" + "".join(
+    f'  subgraph C{c}["Column {c}"]\n    direction TB\n'
+    + "".join(f'    N{c}{r}["Step {c}.{r}<br/>with a second line of text"]\n' for r in range(3))
+    + f"    N{c}0 --> N{c}1 --> N{c}2\n  end\n"
+    for c in range(7)
+) + "  " + " --> ".join(f"C{c}" for c in range(7)) + "\n"
+
+
 CDN_HOST = "cdn.jsdelivr.net"
 
 # What the browser reports for a diagram Mermaid could parse. A file it could
@@ -93,7 +106,7 @@ _MEASURE_JS = """() => {
 }"""
 
 
-def render(page: Page, slug: str) -> dict:
+def render(page: Page, slug: str, base: str = "") -> dict:
     """Load a diagram page and wait until Mermaid has finished with it.
 
     Waits for the `<svg>` rather than for a *good* `<svg>`, deliberately: the
@@ -111,7 +124,7 @@ def render(page: Page, slug: str) -> dict:
     """
     failed: list[str] = []
     page.on("requestfailed", lambda r: failed.append(f"{r.url} ({r.failure})"))
-    response = page.goto(f"/diagram/{slug}", wait_until="load")
+    response = page.goto(f"{base}/diagram/{slug}", wait_until="load")
     # Check the page before waiting on it. A 404 has no `#zoom-pane` at all, so
     # without this a slug that no longer exists costs a 30s timeout per test and
     # then reports "Mermaid never produced an <svg>" — a true sentence about
