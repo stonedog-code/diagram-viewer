@@ -28,7 +28,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from support import EXAMINED, REPO_ROOT, _diagram_slugs
+from support import EXAMINED, REPO_ROOT, WIDE_FLOW, WIDE_FLOW_SLUG, _diagram_slugs
 
 
 def _free_port() -> int:
@@ -98,6 +98,15 @@ def scratch_server(tmp_path_factory: pytest.TempPathFactory) -> str:
     outside the checkout.
     """
     directory = tmp_path_factory.mktemp("scratch-diagrams")
+    with _serve({"DIAGRAM_VIEWER_DIAGRAMS_DIR": str(directory)}) as base:
+        yield base
+
+
+@pytest.fixture(scope="session")
+def wide_flow_server(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A server whose only diagram is `WIDE_FLOW`, written to a throwaway dir."""
+    directory = tmp_path_factory.mktemp("wide-flow-diagrams")
+    (directory / f"{WIDE_FLOW_SLUG}.mer").write_text(WIDE_FLOW, encoding="utf-8")
     with _serve({"DIAGRAM_VIEWER_DIAGRAMS_DIR": str(directory)}) as base:
         yield base
 
