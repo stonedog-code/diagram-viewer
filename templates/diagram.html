@@ -14,11 +14,13 @@
         <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">&plus;</button>
         <button type="button" id="zoom-reset" aria-label="Reset zoom to 100%" title="Reset to 100% (0)">Reset</button>
         <button type="button" id="zoom-fit" aria-label="Fit diagram to width" title="Fit to width (F)">Fit</button>
+        <button type="button" id="zoom-present" aria-label="Present full screen" title="Present full screen (P)">Present</button>
         <span class="zoom-level" id="zoom-level" role="status" aria-live="polite">100%</span>
-        <span class="zoom-hint">drag to pan &middot; <kbd>+</kbd> <kbd>&minus;</kbd> <kbd>0</kbd> <kbd>F</kbd></span>
+        <span class="zoom-hint">drag to pan &middot; <kbd>+</kbd> <kbd>&minus;</kbd> <kbd>0</kbd> <kbd>F</kbd> <kbd>P</kbd></span>
     </div>
 
     <div class="zoom-viewport" id="zoom-viewport" tabindex="0">
+        <button type="button" class="present-exit" id="present-exit" aria-label="Exit presentation" title="Exit (Esc)">&times;</button>
         <div class="zoom-sizer" id="zoom-sizer">
             <div class="zoom-pane" id="zoom-pane">
                 <pre class="mermaid">{{ diagram.code }}</pre>
@@ -126,15 +128,80 @@
         setScale(1);
     }
 
-    // Never zoom past 100% to fill the viewport — a small diagram blown up
-    // looks like a rendering fault, so Fit only ever shrinks.
+    // On the page, never zoom past 100% to fill the viewport — a small diagram
+    // blown up looks like a rendering fault, so Fit only ever shrinks, and only
+    // to width: the page scrolls, so height is not a constraint.
+    //
+    // Presenting is the opposite contract. The window IS the frame — it is what
+    // gets screenshotted or put on a wall — so Fit uses both dimensions and may
+    // enlarge, up to PRESENT_MAX_SCALE. A wide left-to-right flow that the page
+    // shows at ~33% fills a 1920x1080 screen this way.
+    var PRESENT_MAX_SCALE = 2;
+    var presenting = false;
+
     function fit(markAsUserAction) {
         if (markAsUserAction !== false) userHasZoomed = true;
         if (!natural || !natural.w) return;
-        var available = viewport.clientWidth;
-        if (!available) return;
-        setScale(Math.min(1, available / natural.w));
+        var availableW = viewport.clientWidth;
+        if (!availableW) return;
+        if (!presenting) return setScale(Math.min(1, availableW / natural.w));
+        var availableH = viewport.clientHeight;
+        if (!availableH || !natural.h) return;
+        setScale(Math.min(PRESENT_MAX_SCALE, availableW / natural.w, availableH / natural.h));
     }
+
+    // ── Present ─────────────────────────────────────────────────────────
+    // Three ways in, one state: the button / P key (which also ask the browser
+    // for real full screen, hiding its own chrome), and `#present` in the URL.
+    // The hash exists so a presentation can be linked, and so a scripted
+    // screenshot can open straight into it — a page load cannot request
+    // browser full screen without a user gesture, so that path is the
+    // in-window version only.
+    var PRESENT_HASH = '#present';
+
+    function setPresenting(on, opts) {
+        opts = opts || {};
+        if (on === presenting) return;
+        presenting = on;
+        document.body.classList.toggle('presenting', on);
+        // Every entry and exit changes the frame, so re-fit to the new one
+        // rather than carry a scale chosen for a different window.
+        userHasZoomed = false;
+
+        if (on) {
+            if (opts.fullscreen && document.documentElement.requestFullscreen) {
+                // Refused in some embeds and by some browsers; presenting in
+                // the window is still the useful part, so a refusal is fine.
+                document.documentElement.requestFullscreen().catch(function () {});
+            }
+            if (location.hash !== PRESENT_HASH) history.replaceState(null, '', PRESENT_HASH);
+            viewport.focus({ preventScroll: true });
+        } else {
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(function () {});
+            }
+            if (location.hash === PRESENT_HASH) {
+                history.replaceState(null, '', location.pathname + location.search);
+            }
+        }
+        refresh();
+    }
+
+    document.getElementById('zoom-present').addEventListener('click', function () {
+        setPresenting(true, { fullscreen: true });
+    });
+    document.getElementById('present-exit').addEventListener('click', function (event) {
+        event.stopPropagation();
+        setPresenting(false);
+    });
+    // In browser full screen, Esc is consumed by the browser and never reaches
+    // the page as a keydown — leaving full screen is the only signal there is.
+    document.addEventListener('fullscreenchange', function () {
+        if (!document.fullscreenElement && presenting) setPresenting(false);
+    });
+    window.addEventListener('hashchange', function () {
+        setPresenting(location.hash === PRESENT_HASH);
+    });
 
     document.getElementById('zoom-in').addEventListener('click', function () { step(1); });
     document.getElementById('zoom-out').addEventListener('click', function () { step(-1); });
@@ -149,12 +216,20 @@
         else if (event.key === '-' || event.key === '_') { step(-1); event.preventDefault(); }
         else if (event.key === '0') { reset(); event.preventDefault(); }
         else if (event.key === 'f' || event.key === 'F') { fit(true); event.preventDefault(); }
+        else if (event.key === 'p' || event.key === 'P') {
+            setPresenting(!presenting, { fullscreen: true });
+            event.preventDefault();
+        }
+        else if (event.key === 'Escape' && presenting) { setPresenting(false); event.preventDefault(); }
     });
 
     // Drag to pan. Pointer events cover mouse, pen and touch in one path.
     var dragging = false, startX = 0, startY = 0, startLeft = 0, startTop = 0;
     viewport.addEventListener('pointerdown', function (event) {
         if (event.button !== 0) return;
+        // The exit button lives inside the viewport; capturing the pointer for
+        // a pan would swallow its click.
+        if (event.target.closest && event.target.closest('button')) return;
         dragging = true;
         startX = event.clientX;
         startY = event.clientY;
@@ -190,6 +265,11 @@
         window.requestAnimationFrame(function () {
             pending = false;
             measure();
+            if (presentWhenDrawn && pane.querySelector('svg[aria-roledescription]')) {
+                presentWhenDrawn = false;
+                setPresenting(true);
+                return;
+            }
             // Until the reader touches a control, keep a wide diagram fitted —
             // opening on a diagram scrolled off the right edge reads as broken.
             if (!userHasZoomed) fit(false); else apply();
@@ -203,6 +283,11 @@
     window.addEventListener('resize', function () {
         if (!userHasZoomed) refresh();
     });
+    // `#present` on load waits for the finished diagram. Mermaid sizes every
+    // box from text it measures in the live layout; switching the viewport to
+    // full-window while it is still drawing gave boxes sized for one layout
+    // and labels rendered in another — text a third the size of its box.
+    var presentWhenDrawn = location.hash === PRESENT_HASH;
 })();
 </script>
 {% endblock %}
