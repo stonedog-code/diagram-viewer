@@ -12,18 +12,15 @@ wheels/
 # Per-platform venvs — the Mac uses .venv-macos over the share.
 .venv-*/
 
-# Agent instructions stay OUT of every repo under energy-solution. They are
-# workspace- and machine-specific context, not part of the product: they name
-# local paths, the SMB share, and how this particular box is set up, none of
-# which is true for anyone who clones this. The workspace copy lives one level
-# up, outside any repo.
+# Agent instructions stay out of the repo. They are workspace- and
+# machine-specific context, not part of the product: they name local paths,
+# the SMB share, and how a particular box is set up, none of which is true for
+# anyone who clones this.
 #
-# CLAUDE.md is the ONE exception, added 2026-08-20. It carries the nehsa-net
-# billing-lock CI rule, which is the opposite of machine-specific: it is about
-# this repo's own GitHub Actions runs, it is identical in every nehsa-net repo,
-# and it is needed exactly by someone who cloned this and is staring at a red
-# check they did not cause. Nothing local-only goes in it — if that changes,
-# this exception comes out with it.
+# CLAUDE.md is the one exception: it only describes this repo (what it is, how
+# to run it, what the test gate is), which is the same for everyone who clones
+# stonedog-code/diagram-viewer. Nothing local-only goes in it — if that
+# changes, this exception comes out with it.
 .claude/
 
 # Playwright writes traces and videos here when a browser test fails.
