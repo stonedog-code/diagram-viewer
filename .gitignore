@@ -28,3 +28,9 @@ wheels/
 
 # Playwright writes traces and videos here when a browser test fails.
 test-results/
+
+# Diagrams are local content, not part of the app. Drop `.mer` files into
+# diagrams/ to serve them; they stay out of the repo. The samples already
+# tracked stay tracked (an ignore rule never untracks a file) and remain the
+# E2E tier's input set.
+diagrams/*.mer
