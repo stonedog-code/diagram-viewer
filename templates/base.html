@@ -157,6 +157,65 @@
             font-size: 0.85rem;
             margin-left: auto;
         }
+        /* --- present -------------------------------------------------------
+           The viewport itself becomes the whole window; nothing is moved or
+           cloned, so zoom, pan and the sizer all keep working unchanged. The
+           sizer is centred with `margin: auto` inside a flex box rather than
+           with `place-items: center`, because centring that way pushes an
+           oversized diagram's top-left edge out of reach of the scrollbars. */
+        .present-exit {
+            display: none;
+        }
+        body.presenting {
+            overflow: hidden;
+        }
+        body.presenting .zoom-viewport {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            margin: 0;
+            border-radius: 0;
+            max-height: none;
+            display: flex;
+        }
+        /* The viewport takes focus on entry so the keys work at once; its
+           focus ring would otherwise frame every presentation screenshot. */
+        body.presenting .zoom-viewport:focus {
+            outline: none;
+        }
+        body.presenting .zoom-sizer {
+            margin: auto;
+            flex: none;
+        }
+        /* Invisible until pointed at or tabbed to, so a screenshot of the
+           presentation is just the diagram. Esc and P also exit. */
+        body.presenting .present-exit {
+            display: block;
+            position: fixed;
+            top: 0.75rem;
+            right: 0.75rem;
+            z-index: 101;
+            font: inherit;
+            font-size: 1.25rem;
+            line-height: 1;
+            padding: 0.4rem 0.65rem;
+            color: #f8fafc;
+            background: #334155;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+        body.presenting .present-exit:hover,
+        body.presenting .present-exit:focus-visible {
+            opacity: 1;
+            outline: 2px solid #38bdf8;
+            outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .present-exit { transition: none; }
+        }
         .back {
             display: inline-block;
             margin-bottom: 1.5rem;
