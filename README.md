@@ -160,10 +160,34 @@ the text along with everything else.
 | **Reset** | <kbd>0</kbd> | back to 100% |
 | **Fit** | <kbd>F</kbd> | shrink until the whole width is visible — never enlarges past 100% |
 | drag | — | pan, anywhere in the diagram area |
+| **Present** | <kbd>P</kbd> | the diagram fills the whole window (and the screen, where the browser allows it), fitted to width **and** height; <kbd>Esc</kbd> or <kbd>P</kbd> leaves |
 
 **A page opens fitted to width, not at 100%**, and stays that way until you
 touch a control — a diagram that opens scrolled off the right edge reads as
 broken. Once you have zoomed, the page stops re-fitting itself.
+
+**Present is for wide flows and screenshots.** A long left-to-right flow — a
+ticket lifecycle with a column per state, say — is fitted to the page's 960px
+column at around a third of its size. Present drops the page around it and fits
+the diagram to the window in both dimensions, and unlike Fit it may enlarge (up
+to 200%), because there the window *is* the frame. `/diagram/{slug}#present`
+opens straight into it, which is what makes a fixed-size screenshot scriptable:
+
+```bash
+# a 1920x1080 PNG of one diagram, with nothing but the diagram in it
+uv run python - <<'EOF'
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    page = p.chromium.launch().new_page(viewport={"width": 1920, "height": 1080})
+    page.goto("http://localhost:8000/diagram/spa-vs-htmx#present")
+    page.wait_for_selector("body.presenting #zoom-pane svg[aria-roledescription]")
+    page.screenshot(path="spa-vs-htmx.png")
+EOF
+```
+
+A page load cannot ask for browser full screen without a click, so the `#present`
+link presents inside the window; the button and <kbd>P</kbd> also ask for real
+full screen.
 
 Two implementation notes, both of which are load-bearing and neither of which
 is obvious:
