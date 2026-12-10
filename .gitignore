@@ -30,7 +30,6 @@ wheels/
 test-results/
 
 # Diagrams are local content, not part of the app. Drop `.mer` files into
-# diagrams/ to serve them; they stay out of the repo. The samples already
-# tracked stay tracked (an ignore rule never untracks a file) and remain the
-# E2E tier's input set.
+# diagrams/ to serve them; they stay out of the repo, so a fresh clone starts
+# with an empty gallery (the index page explains where files go).
 diagrams/*.mer
