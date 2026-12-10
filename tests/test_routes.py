@@ -80,6 +80,16 @@ def test_empty_diagrams_directory_renders_an_empty_gallery(tmp_path, monkeypatch
     assert 'class="card"' not in response.text
 
 
+def test_empty_gallery_says_where_diagrams_go(tmp_path, monkeypatch):
+    # Diagrams are git-ignored, so a fresh clone lands here; the page has to
+    # name the directory it scanned and how to fill it.
+    monkeypatch.setattr(loader, "DIAGRAMS_DIR", tmp_path)
+    response = client.get("/")
+    assert 'id="no-diagrams"' in response.text
+    assert str(tmp_path) in response.text
+    assert "/scratchpad" in response.text
+
+
 def test_every_diagram_page_ships_the_zoom_controls():
     # The zoom UI is three cooperating pieces — a scrolling viewport, a sizer
     # that carries the scrollable area, and the pane that is actually scaled.
