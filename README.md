@@ -179,9 +179,9 @@ uv run python - <<'EOF'
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     page = p.chromium.launch().new_page(viewport={"width": 1920, "height": 1080})
-    page.goto("http://localhost:8000/diagram/spa-vs-htmx#present")
+    page.goto("http://localhost:8000/diagram/slack-detailed#present")
     page.wait_for_selector("body.presenting #zoom-pane svg[aria-roledescription]")
-    page.screenshot(path="spa-vs-htmx.png")
+    page.screenshot(path="slack-detailed.png")
 EOF
 ```
 
@@ -337,7 +337,7 @@ to green after each:
 | an unbalanced `"` in a label | the same test, **and** the integration guard | 4 failed / 51 passed |
 | one edge deleted — still renders | `test_diagram_shape_counts_…` only | `README {edges: 2}` vs `rendered {edges: 1}`, 1 failed / 54 passed |
 | `diagrams/` emptied | the input-set guard | `e2e: examined 0 diagram(s)`, 11 failed — an empty set FAILS |
-| a row deleted from the table below | the input-set guard | `in diagrams/ but not README: ['test-htmx']` |
+| a row deleted from the table below | the input-set guard | `in diagrams/ but not README: ['test-htmx-api']` |
 
 The third row is the one worth reading twice: the diagram still drew, so the
 "is there an svg" test passed and only the counts caught it. The fourth is the
@@ -349,13 +349,9 @@ Counts asserted on every run, and verified by hand in a real browser on Linux
 
 | Diagram | Nodes | Subgraphs | Edges |
 |---|---|---|---|
-| `spa-vs-htmx` | 4 | 2 | 2 |
-| `slack-highlevel` | 6 | 0 | 8 |
-| `slack-edge-server` | 17 | 3 | 17 |
-| `slack-test-server` | 10 | 1 | 15 |
 | `slack-detailed` | 21 | 2 | 24 |
-| `test-traditional-rest` | 8 | 4 | 9 |
-| `test-htmx` | 17 | 5 | 19 |
+| `test-rest-api` | 8 | 4 | 9 |
+| `test-htmx-api` | 17 | 5 | 19 |
 
 Nodes are `g.node`, subgraphs are `g.cluster`, edges are `path.flowchart-link`
 in the rendered SVG. The fit percentage a page opens at is deliberately **not**
