@@ -41,10 +41,10 @@ def open_on_page(page: Page, base: str) -> dict:
 
 
 def test_present_fills_the_window_and_shows_the_diagram_larger(
-    page: Page, wide_flow_server: str
+    page: Page, generated_server: str
 ) -> None:
     # ARRANGE — the ordinary page, fitted into its column.
-    on_page = open_on_page(page, wide_flow_server)
+    on_page = open_on_page(page, generated_server)
     assert not on_page["presenting"]
 
     # ACT
@@ -68,12 +68,12 @@ def test_present_fills_the_window_and_shows_the_diagram_larger(
 
 
 def test_the_present_hash_opens_straight_into_it(
-    page: Page, wide_flow_server: str
+    page: Page, generated_server: str
 ) -> None:
     """`#present` is what makes a scripted screenshot possible."""
     # ARRANGE / ACT
     page.set_viewport_size(SCREEN)
-    page.goto(f"{wide_flow_server}/diagram/{WIDE_FLOW_SLUG}#present")
+    page.goto(f"{generated_server}/diagram/{WIDE_FLOW_SLUG}#present")
     page.wait_for_selector(
         "body.presenting #zoom-pane svg[aria-roledescription]", state="attached",
         timeout=30_000,
@@ -93,10 +93,10 @@ def test_the_present_hash_opens_straight_into_it(
 
 @pytest.mark.parametrize("leave", ["Escape", "p", "exit-button"])
 def test_leaving_present_restores_the_page(
-    page: Page, wide_flow_server: str, leave: str
+    page: Page, generated_server: str, leave: str
 ) -> None:
     # ARRANGE
-    on_page = open_on_page(page, wide_flow_server)
+    on_page = open_on_page(page, generated_server)
     page.keyboard.press("p")
     expect(page.locator("body")).to_have_class("presenting")
     assert geometry(page)["hash"] == "#present"

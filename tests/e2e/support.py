@@ -82,6 +82,10 @@ WIDE_FLOW = "%% title: Wide flow\nflowchart LR\n" + "".join(
 ) + "  " + " --> ".join(f"C{c}" for c in range(7)) + "\n"
 
 
+# A diagram far narrower than any window, for "Fit never enlarges".
+SMALL_FLOW_SLUG = "small-flow"
+SMALL_FLOW = "%% title: Small flow\nflowchart LR\n  A[Start] --> B[End]\n"
+
 CDN_HOST = "cdn.jsdelivr.net"
 
 # What the browser reports for a diagram Mermaid could parse. A file it could

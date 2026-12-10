@@ -28,7 +28,15 @@ from contextlib import contextmanager
 
 import pytest
 
-from support import EXAMINED, REPO_ROOT, WIDE_FLOW, WIDE_FLOW_SLUG, _diagram_slugs
+from support import (
+    EXAMINED,
+    REPO_ROOT,
+    SMALL_FLOW,
+    SMALL_FLOW_SLUG,
+    WIDE_FLOW,
+    WIDE_FLOW_SLUG,
+    _diagram_slugs,
+)
 
 
 def _free_port() -> int:
@@ -103,10 +111,15 @@ def scratch_server(tmp_path_factory: pytest.TempPathFactory) -> str:
 
 
 @pytest.fixture(scope="session")
-def wide_flow_server(tmp_path_factory: pytest.TempPathFactory) -> str:
-    """A server whose only diagram is `WIDE_FLOW`, written to a throwaway dir."""
-    directory = tmp_path_factory.mktemp("wide-flow-diagrams")
+def generated_server(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A server serving only the generated `WIDE_FLOW` and `SMALL_FLOW`.
+
+    `diagrams/*.mer` is git-ignored, so tests that need a diagram of a known
+    shape write their own into a throwaway directory.
+    """
+    directory = tmp_path_factory.mktemp("generated-diagrams")
     (directory / f"{WIDE_FLOW_SLUG}.mer").write_text(WIDE_FLOW, encoding="utf-8")
+    (directory / f"{SMALL_FLOW_SLUG}.mer").write_text(SMALL_FLOW, encoding="utf-8")
     with _serve({"DIAGRAM_VIEWER_DIAGRAMS_DIR": str(directory)}) as base:
         yield base
 
