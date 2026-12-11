@@ -93,7 +93,9 @@ async def index(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context={"diagrams": load_diagrams()},
+        # The directory is shown on the empty gallery: diagrams are git-ignored,
+        # so a fresh clone has none, and "where do they go" is the question.
+        context={"diagrams": load_diagrams(), "diagrams_dir": loader.DIAGRAMS_DIR},
     )
 
 

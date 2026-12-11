@@ -11,6 +11,8 @@ diagrams/architecture-flowchart.mer   ->   /diagram/architecture-flowchart
 
 ---
 
+Repository: <https://github.com/stonedog-code/diagram-viewer> (public).
+
 ## Setup
 
 The only prerequisite is **[uv](https://docs.astral.sh/uv/)**, which manages the
@@ -27,7 +29,8 @@ curl -LsSf https://astral.sh/uv/install.sh | sh     # installs to ~/.local/bin
 export PATH="$HOME/.local/bin:$PATH"                # add to ~/.bashrc
 
 # 2. the app
-git clone git@github.com:nehsa-net/diagram-viewer.git
+git clone https://github.com/stonedog-code/diagram-viewer.git   # public, no login needed
+# or, with an SSH key on GitHub: git clone git@github.com:stonedog-code/diagram-viewer.git
 cd diagram-viewer
 bash run.sh
 ```
@@ -41,7 +44,8 @@ brew install uv                                     # or the curl line above
 export PATH="$HOME/.local/bin:$PATH"                # add to ~/.zshrc
 
 # 2. the app
-git clone git@github.com:nehsa-net/diagram-viewer.git
+git clone https://github.com/stonedog-code/diagram-viewer.git   # public, no login needed
+# or, with an SSH key on GitHub: git clone git@github.com:stonedog-code/diagram-viewer.git
 cd diagram-viewer
 bash run.sh
 ```
@@ -160,10 +164,34 @@ the text along with everything else.
 | **Reset** | <kbd>0</kbd> | back to 100% |
 | **Fit** | <kbd>F</kbd> | shrink until the whole width is visible — never enlarges past 100% |
 | drag | — | pan, anywhere in the diagram area |
+| **Present** | <kbd>P</kbd> | the diagram fills the whole window (and the screen, where the browser allows it), fitted to width **and** height; <kbd>Esc</kbd> or <kbd>P</kbd> leaves |
 
 **A page opens fitted to width, not at 100%**, and stays that way until you
 touch a control — a diagram that opens scrolled off the right edge reads as
 broken. Once you have zoomed, the page stops re-fitting itself.
+
+**Present is for wide flows and screenshots.** A long left-to-right flow — a
+ticket lifecycle with a column per state, say — is fitted to the page's 960px
+column at around a third of its size. Present drops the page around it and fits
+the diagram to the window in both dimensions, and unlike Fit it may enlarge (up
+to 200%), because there the window *is* the frame. `/diagram/{slug}#present`
+opens straight into it, which is what makes a fixed-size screenshot scriptable:
+
+```bash
+# a 1920x1080 PNG of one diagram, with nothing but the diagram in it
+uv run python - <<'EOF'
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    page = p.chromium.launch().new_page(viewport={"width": 1920, "height": 1080})
+    page.goto("http://localhost:8000/diagram/slack-detailed#present")
+    page.wait_for_selector("body.presenting #zoom-pane svg[aria-roledescription]")
+    page.screenshot(path="slack-detailed.png")
+EOF
+```
+
+A page load cannot ask for browser full screen without a click, so the `#present`
+link presents inside the window; the button and <kbd>P</kbd> also ask for real
+full screen.
 
 Two implementation notes, both of which are load-bearing and neither of which
 is obvious:
@@ -232,10 +260,9 @@ source you can paste into any other tool. Rules:
   the code.
 - With no `title`, the filename is used — `entity-relationship-diagram.mer`
   becomes "Entity Relationship Diagram".
-- **Add a row to the shape-count table below in the same commit.** The E2E tier
-  reads that table as its fixture, so a new `.mer` file with no row fails the
-  gate on purpose — an undocumented diagram is one nothing can tell has stopped
-  drawing properly.
+- **Diagrams are git-ignored** (`diagrams/*.mer`), so they never go in a commit.
+  The E2E tier still renders every local diagram and fails on one Mermaid can't
+  parse; its exact shape checks run on the diagrams the tests generate.
 
 ## What it says at startup
 
@@ -295,9 +322,11 @@ window.
   diagram it parsed, `error` for one it did not — and then checks the shape
   counts, which is what catches a diagram that renders but has quietly lost half
   of itself.
-- **The table below is the fixture.** `tests/e2e/support.py` parses these rows
-  out of this file rather than restating them, so the documented numbers and the
-  asserted numbers cannot drift apart, and a `.mer` file with no row fails.
+- **The input set is never empty.** Gallery diagrams are git-ignored, so a clean
+  checkout and CI have none. The tier always renders the diagrams defined in
+  `GENERATED` in `tests/e2e/support.py` (a wide flow and a small one, each with
+  its expected node, subgraph and edge counts), plus every local `.mer` file,
+  which gets the render check without counts.
 
 **Non-vacuity was checked rather than assumed.** For the integration tier
 (2026-08-21), each of the three zoom-related tests was made to fail on purpose —
@@ -313,29 +342,16 @@ to green after each:
 | an unbalanced `"` in a label | the same test, **and** the integration guard | 4 failed / 51 passed |
 | one edge deleted — still renders | `test_diagram_shape_counts_…` only | `README {edges: 2}` vs `rendered {edges: 1}`, 1 failed / 54 passed |
 | `diagrams/` emptied | the input-set guard | `e2e: examined 0 diagram(s)`, 11 failed — an empty set FAILS |
-| a row deleted from the table below | the input-set guard | `in diagrams/ but not README: ['test-htmx']` |
 
 The third row is the one worth reading twice: the diagram still drew, so the
-"is there an svg" test passed and only the counts caught it. The fourth is the
-house rule about a green result over an empty set, implemented — every run
-prints the size of its input set, and 7-of-7 became 6-of-7 in the runs above.
-
-Counts asserted on every run, and verified by hand in a real browser on Linux
-2026-08-21 before they were:
-
-| Diagram | Nodes | Subgraphs | Edges |
-|---|---|---|---|
-| `spa-vs-htmx` | 4 | 2 | 2 |
-| `slack-highlevel` | 6 | 0 | 8 |
-| `slack-edge-server` | 17 | 3 | 17 |
-| `slack-test-server` | 10 | 1 | 15 |
-| `slack-detailed` | 21 | 2 | 24 |
-| `test-traditional-rest` | 8 | 4 | 9 |
-| `test-htmx` | 17 | 5 | 19 |
+"is there an svg" test passed and only the counts caught it. The fourth was the
+house rule about a green result over an empty set. Since diagrams became
+git-ignored, the generated diagrams keep the set from ever being empty, and
+every run still prints its size.
 
 Nodes are `g.node`, subgraphs are `g.cluster`, edges are `path.flowchart-link`
 in the rendered SVG. The fit percentage a page opens at is deliberately **not**
-in the table — it depends on the viewport width, so it is not comparable between
+a count — it depends on the viewport width, so it is not comparable between
 runs. `tests/e2e/test_zoom_controls.py` asserts it as a *relationship* instead,
 at a stated 700x800 viewport: a diagram wider than the window opens below 100%
 and does not scroll, Fit never enlarges one that already fits, the stops either
@@ -379,7 +395,7 @@ loudly rather than proving nothing.
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-Copyright 2026 nehsa.net.
+Copyright 2026 stonedog-code.
 
 Mermaid itself is not vendored here: the browser loads it from a CDN at runtime,
 under its own MIT license.

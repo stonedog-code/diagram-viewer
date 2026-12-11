@@ -105,7 +105,7 @@ def test_find_diagram_refuses_path_traversal(tmp_path, slug):
     assert find_diagram(slug, gallery) is None
 
 
-def test_shipped_diagrams_all_parse():
+def test_gallery_diagrams_all_parse(sample_gallery):
     diagrams = load_diagrams()
     assert len(diagrams) >= 3
     for d in diagrams:

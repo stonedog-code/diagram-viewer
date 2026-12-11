@@ -9,7 +9,7 @@ from app import app
 client = TestClient(app)
 
 
-def test_index_returns_200_and_lists_every_diagram():
+def test_index_returns_200_and_lists_every_diagram(sample_gallery):
     response = client.get("/")
     assert response.status_code == 200
 
@@ -21,7 +21,7 @@ def test_index_returns_200_and_lists_every_diagram():
         assert d.title in response.text
 
 
-def test_each_diagram_has_its_own_page():
+def test_each_diagram_has_its_own_page(sample_gallery):
     diagrams = loader.load_diagrams()
     assert diagrams, "fixture check: no diagrams on disk to visit"
     for d in diagrams:
@@ -35,7 +35,7 @@ def test_each_diagram_has_its_own_page():
         assert first_line in response.text.replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&")
 
 
-def test_index_links_resolve():
+def test_index_links_resolve(sample_gallery):
     # Every href on the index must be a page that exists — a listing that
     # links to 404s is the failure this catches.
     response = client.get("/")
@@ -80,7 +80,17 @@ def test_empty_diagrams_directory_renders_an_empty_gallery(tmp_path, monkeypatch
     assert 'class="card"' not in response.text
 
 
-def test_every_diagram_page_ships_the_zoom_controls():
+def test_empty_gallery_says_where_diagrams_go(tmp_path, monkeypatch):
+    # Diagrams are git-ignored, so a fresh clone lands here; the page has to
+    # name the directory it scanned and how to fill it.
+    monkeypatch.setattr(loader, "DIAGRAMS_DIR", tmp_path)
+    response = client.get("/")
+    assert 'id="no-diagrams"' in response.text
+    assert str(tmp_path) in response.text
+    assert "/scratchpad" in response.text
+
+
+def test_every_diagram_page_ships_the_zoom_controls(sample_gallery):
     # The zoom UI is three cooperating pieces — a scrolling viewport, a sizer
     # that carries the scrollable area, and the pane that is actually scaled.
     # Losing any one of them leaves a page that still renders and still passes
@@ -103,7 +113,7 @@ def test_every_diagram_page_ships_the_zoom_controls():
             assert marker in body, f"{d.slug} is missing {marker}"
 
 
-def test_zoom_pane_wraps_the_mermaid_block():
+def test_zoom_pane_wraps_the_mermaid_block(sample_gallery):
     # Order matters: the pane must ENCLOSE the diagram, not sit beside it.
     # A pane that does not contain the <pre> scales an empty box.
     body = client.get(f"/diagram/{loader.load_diagrams()[0].slug}").text

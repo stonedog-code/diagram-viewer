@@ -4,7 +4,15 @@ The defect this tier exists to catch is a `.mer` file Mermaid cannot parse. That
 file still produces a 200 with a well-formed page, so the unit and integration
 tiers pass; in the browser it produces Mermaid's *error* graphic, which is an
 `<svg>` too. "An svg appeared" is therefore not an assertion — hence the
-`aria-roledescription` check and the shape counts from the README table.
+`aria-roledescription` check and the shape counts.
+
+The input set is the generated diagrams (`GENERATED` in support.py) plus
+whatever `.mer` files are in `diagrams/`. Gallery diagrams are git-ignored, so a
+clean checkout — and CI — has none; the generated ones are what keep the set
+from ever being empty. They also carry exact shape counts, which is the half
+that catches a diagram that still renders but has lost part of itself. A local
+gallery diagram gets the render check only: its shape is the author's
+business, not this repo's.
 """
 
 from __future__ import annotations
@@ -12,48 +20,30 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import Page
 
-from support import (
-    EXAMINED,
-    GOOD_ROLE,
-    _diagram_slugs,
-    _readme_counts,
-    diagram_params,
-    render,
-)
+from support import EXAMINED, GENERATED, GOOD_ROLE, _diagram_slugs, render
 
 
-def test_readme_table_covers_every_diagram_and_is_not_empty() -> None:
-    """The guard on the input set: it must be non-empty and fully documented.
+def _params() -> list:
+    generated = [pytest.param(slug, True, id=f"generated:{slug}") for slug in GENERATED]
+    gallery = [pytest.param(slug, False, id=f"gallery:{slug}") for slug in _diagram_slugs()]
+    return generated + gallery
 
-    A zero here fails rather than quietly making every parametrised test below
-    disappear.
-    """
+
+def test_the_input_set_is_not_empty() -> None:
+    """A zero here fails rather than quietly parametrising nothing below."""
+    assert GENERATED, "no generated diagrams — this tier would pass over an empty set"
     slugs = _diagram_slugs()
-    counts = _readme_counts()
-
-    assert slugs, (
-        "no .mer files in diagrams/ — this tier would otherwise pass over an "
-        "empty set"
+    print(
+        f"\ne2e input set: {len(GENERATED)} generated + {len(slugs)} gallery "
+        f"diagram(s)" + (f" — {', '.join(slugs)}" if slugs else "")
     )
-    assert counts, "no shape-count table found in README.md"
-    assert set(counts) == set(slugs), (
-        "README's shape-count table and diagrams/ disagree.\n"
-        f"  in diagrams/ but not README: {sorted(set(slugs) - set(counts))}\n"
-        f"  in README but not diagrams/: {sorted(set(counts) - set(slugs))}\n"
-        "Add a row when you add a diagram — the table is what tells the next "
-        "run whether it examined the same set."
-    )
-    print(f"\ne2e input set: {len(slugs)} diagram(s) — {', '.join(slugs)}")
 
 
-@pytest.mark.parametrize("slug", diagram_params())
+@pytest.mark.parametrize(("slug", "generated"), _params())
 def test_diagram_renders_an_svg_that_is_not_the_error_graphic(
-    page: Page, slug: str | None
+    page: Page, generated_server: str, app_server: str, slug: str, generated: bool
 ) -> None:
-    assert slug is not None, (
-        "diagrams/ contains no .mer files, so there is nothing to render"
-    )
-    measured = render(page, slug)
+    measured = render(page, slug, generated_server if generated else app_server)
 
     assert measured["svg"], f"{slug}: no <svg> inside #zoom-pane"
     assert measured["role"] == GOOD_ROLE, (
@@ -72,32 +62,24 @@ def test_diagram_renders_an_svg_that_is_not_the_error_graphic(
     EXAMINED.add(slug)
 
 
-@pytest.mark.parametrize("slug", diagram_params())
-def test_diagram_shape_counts_match_the_readme_table(
-    page: Page, slug: str | None
+@pytest.mark.parametrize("slug", list(GENERATED))
+def test_generated_diagram_shape_counts(
+    page: Page, generated_server: str, slug: str
 ) -> None:
-    """Nodes, subgraphs and edges, against the numbers recorded in README.md.
+    """Nodes, subgraphs and edges, against the counts in `GENERATED`.
 
-    This is the half that catches a diagram which still renders but has lost
-    half of itself — an edge that silently stopped resolving, a subgraph that
-    collapsed. "An svg appeared" would pass all of those.
+    Catches a diagram that still renders but has lost half of itself — an edge
+    that silently stopped resolving, a subgraph that collapsed.
     """
-    assert slug is not None, (
-        "diagrams/ contains no .mer files, so there is nothing to render"
-    )
-    expected = _readme_counts().get(slug)
-    assert expected is not None, f"{slug}: no row in README's shape-count table"
-
-    measured = render(page, slug)
+    _source, expected = GENERATED[slug]
+    measured = render(page, slug, generated_server)
     assert measured["role"] == GOOD_ROLE, (
         f"{slug}: Mermaid rendered its error graphic; counts are meaningless"
     )
     actual = {k: measured[k] for k in ("nodes", "subgraphs", "edges")}
     assert actual == expected, (
-        f"{slug}: rendered shape counts differ from README.md\n"
-        f"  README   : {expected}\n"
-        f"  rendered : {actual}\n"
-        "Either the diagram lost something, or the table needs updating in the "
-        "same commit as the diagram."
+        f"{slug}: rendered shape counts differ from GENERATED in support.py\n"
+        f"  expected : {expected}\n"
+        f"  rendered : {actual}"
     )
     EXAMINED.add(slug)

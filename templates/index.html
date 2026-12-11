@@ -6,7 +6,20 @@
 <a class="new-diagram" href="/scratchpad">&plus; New diagram in the scratchpad</a>
 
 {% if not diagrams %}
-<p class="empty">No <code>.mer</code> files found in <code>diagrams/</code>.</p>
+<section class="empty-state" id="no-diagrams">
+    <h2>No diagrams yet</h2>
+    <p>The gallery serves Mermaid files ending in <code>.mer</code> from:</p>
+    <pre><code>{{ diagrams_dir }}</code></pre>
+    <p>Diagrams are not part of the repository (<code>diagrams/*.mer</code> is
+    git-ignored), so a fresh clone starts empty. To add one:</p>
+    <ul>
+        <li>drop a <code>.mer</code> file into that directory and reload this page
+            &mdash; no restart needed, or</li>
+        <li>write one in the <a href="/scratchpad">scratchpad</a> and save it.</li>
+    </ul>
+    <p>Set <code>DIAGRAM_VIEWER_DIAGRAMS_DIR</code> to serve a different directory.
+    A file named <code>.mmd</code> or <code>.mermaid</code> is not picked up.</p>
+</section>
 {% endif %}
 
 {% for d in diagrams %}
