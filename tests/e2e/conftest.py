@@ -28,15 +28,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from support import (
-    EXAMINED,
-    REPO_ROOT,
-    SMALL_FLOW,
-    SMALL_FLOW_SLUG,
-    WIDE_FLOW,
-    WIDE_FLOW_SLUG,
-    _diagram_slugs,
-)
+from support import EXAMINED, GENERATED, REPO_ROOT, _diagram_slugs
 
 
 def _free_port() -> int:
@@ -112,14 +104,14 @@ def scratch_server(tmp_path_factory: pytest.TempPathFactory) -> str:
 
 @pytest.fixture(scope="session")
 def generated_server(tmp_path_factory: pytest.TempPathFactory) -> str:
-    """A server serving only the generated `WIDE_FLOW` and `SMALL_FLOW`.
+    """A server serving only the generated diagrams (`GENERATED` in support.py).
 
     `diagrams/*.mer` is git-ignored, so tests that need a diagram of a known
     shape write their own into a throwaway directory.
     """
     directory = tmp_path_factory.mktemp("generated-diagrams")
-    (directory / f"{WIDE_FLOW_SLUG}.mer").write_text(WIDE_FLOW, encoding="utf-8")
-    (directory / f"{SMALL_FLOW_SLUG}.mer").write_text(SMALL_FLOW, encoding="utf-8")
+    for slug, (source, _counts) in GENERATED.items():
+        (directory / f"{slug}.mer").write_text(source, encoding="utf-8")
     with _serve({"DIAGRAM_VIEWER_DIAGRAMS_DIR": str(directory)}) as base:
         yield base
 
@@ -144,15 +136,16 @@ def browser_context_args(browser_context_args: dict) -> dict:
 def pytest_terminal_summary(terminalreporter, exitstatus, config) -> None:
     """Report the size of the input set, not just pass/fail."""
     on_disk = len(_diagram_slugs())
-    if not EXAMINED and not on_disk:
+    total = on_disk + len(GENERATED)
+    if not EXAMINED:
         terminalreporter.write_line(
-            "e2e: examined 0 diagram(s) — diagrams/ is empty", red=True
+            f"e2e: examined 0 of {total} diagram(s)", red=True
         )
         return
     if EXAMINED:
         terminalreporter.write_line(
             "e2e: rendered and asserted {n} of {total} diagram(s) in a real "
             "browser: {slugs}".format(
-                n=len(EXAMINED), total=on_disk, slugs=", ".join(sorted(EXAMINED))
+                n=len(EXAMINED), total=total, slugs=", ".join(sorted(EXAMINED))
             )
         )
