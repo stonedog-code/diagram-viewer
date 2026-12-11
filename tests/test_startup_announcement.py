@@ -47,6 +47,7 @@ def _start(caplog: pytest.LogCaptureFixture) -> str:
 
 
 def test_startup_names_the_directory_and_the_count(
+    sample_gallery: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The positive control, and it must report the REAL number.
@@ -115,6 +116,7 @@ def test_a_request_for_an_unknown_diagram_says_what_was_asked_for(
 
 
 def test_a_request_for_a_real_diagram_logs_nothing(
+    sample_gallery: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The other direction. uvicorn already has an access log; duplicating it
