@@ -260,10 +260,9 @@ source you can paste into any other tool. Rules:
   the code.
 - With no `title`, the filename is used — `entity-relationship-diagram.mer`
   becomes "Entity Relationship Diagram".
-- **Add a row to the shape-count table below in the same commit.** The E2E tier
-  reads that table as its fixture, so a new `.mer` file with no row fails the
-  gate on purpose — an undocumented diagram is one nothing can tell has stopped
-  drawing properly.
+- **Diagrams are git-ignored** (`diagrams/*.mer`), so they never go in a commit.
+  The E2E tier still renders every local diagram and fails on one Mermaid can't
+  parse; its exact shape checks run on the diagrams the tests generate.
 
 ## What it says at startup
 
@@ -323,9 +322,11 @@ window.
   diagram it parsed, `error` for one it did not — and then checks the shape
   counts, which is what catches a diagram that renders but has quietly lost half
   of itself.
-- **The table below is the fixture.** `tests/e2e/support.py` parses these rows
-  out of this file rather than restating them, so the documented numbers and the
-  asserted numbers cannot drift apart, and a `.mer` file with no row fails.
+- **The input set is never empty.** Gallery diagrams are git-ignored, so a clean
+  checkout and CI have none. The tier always renders the diagrams defined in
+  `GENERATED` in `tests/e2e/support.py` (a wide flow and a small one, each with
+  its expected node, subgraph and edge counts), plus every local `.mer` file,
+  which gets the render check without counts.
 
 **Non-vacuity was checked rather than assumed.** For the integration tier
 (2026-08-21), each of the three zoom-related tests was made to fail on purpose —
@@ -341,25 +342,16 @@ to green after each:
 | an unbalanced `"` in a label | the same test, **and** the integration guard | 4 failed / 51 passed |
 | one edge deleted — still renders | `test_diagram_shape_counts_…` only | `README {edges: 2}` vs `rendered {edges: 1}`, 1 failed / 54 passed |
 | `diagrams/` emptied | the input-set guard | `e2e: examined 0 diagram(s)`, 11 failed — an empty set FAILS |
-| a row deleted from the table below | the input-set guard | `in diagrams/ but not README: ['test-htmx-api']` |
 
 The third row is the one worth reading twice: the diagram still drew, so the
-"is there an svg" test passed and only the counts caught it. The fourth is the
-house rule about a green result over an empty set, implemented — every run
-prints the size of its input set, and 7-of-7 became 6-of-7 in the runs above.
-
-Counts asserted on every run, and verified by hand in a real browser on Linux
-2026-08-21 before they were:
-
-| Diagram | Nodes | Subgraphs | Edges |
-|---|---|---|---|
-| `slack-detailed` | 21 | 2 | 24 |
-| `test-rest-api` | 8 | 4 | 9 |
-| `test-htmx-api` | 17 | 5 | 19 |
+"is there an svg" test passed and only the counts caught it. The fourth was the
+house rule about a green result over an empty set. Since diagrams became
+git-ignored, the generated diagrams keep the set from ever being empty, and
+every run still prints its size.
 
 Nodes are `g.node`, subgraphs are `g.cluster`, edges are `path.flowchart-link`
 in the rendered SVG. The fit percentage a page opens at is deliberately **not**
-in the table — it depends on the viewport width, so it is not comparable between
+a count — it depends on the viewport width, so it is not comparable between
 runs. `tests/e2e/test_zoom_controls.py` asserts it as a *relationship* instead,
 at a stated 700x800 viewport: a diagram wider than the window opens below 100%
 and does not scroll, Fit never enlarges one that already fits, the stops either
